@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulador educativo de lanzamiento vertical de un marcador desde una mesa.">
+  <title>Simulador de lanzamiento vertical</title>
+  <style>
+    :root {
+      --bg: #f7ead8;
+      --bg-accent: #f2dcc1;
+      --panel: rgba(255, 252, 247, 0.95);
+      --panel-solid: #fffdf9;
+      --text: #3b2a22;
+      --muted: #76675f;
+      --border: #e6d3bd;
+      --primary: #d97724;
+      --primary-dark: #9a4e16;
+      --primary-soft: #fff1df;
+      --green: #63865f;
+      --green-soft: #eef4e9;
+      --red: #c95f5f;
+      --red-soft: #fff1ef;
+      --amber: #b66f24;
+      --amber-soft: #fff2d7;
+      --shadow: 0 18px 44px rgba(104, 61, 28, 0.12);
+      --shadow-soft: 0 9px 24px rgba(104, 61, 28, 0.09);
+      --radius-xl: 22px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --focus: 0 0 0 4px rgba(217, 119, 36, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      color: #3b2a22;
+      background: #ffd8ad;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(231, 139, 60, 0.22), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(191, 110, 48, 0.13), transparent 30%),
+        linear-gradient(180deg, #fffaf2 0%, var(--bg) 100%);
+    }
+
+    button,
+    input,
+    summary {
+      font: inherit;
+    }
+
+    button,
+    input[type="range"],
+    summary {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    summary:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .app {
+      width: min(1440px, calc(100% - 28px));
+      margin: 24px auto 40px;
+    }
+
+    .hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 24px 26px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(230, 211, 189, 0.92);
+      border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, rgba(255, 253, 248, 0.99), rgba(255, 242, 222, 0.96));
+      box-shadow: var(--shadow-soft);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 88% 14%, rgba(217, 119, 36, 0.16), transparent 22%),
+        linear-gradient(115deg, transparent 0 72%, rgba(255, 255, 255, 0.22) 72% 100%);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 3vw, 2.65rem);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+    }
+
+    .hero p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: clamp(0.95rem, 1.6vw, 1.08rem);
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      color: var(--primary-dark);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      border: 1px solid #efc89f;
+      border-radius: 999px;
+      background: var(--primary-soft);
+    }
+
+    .badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 4px rgba(217, 119, 36, 0.14);
+    }
+
+    .experiment-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .experiment-item {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--panel);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .experiment-item span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+    }
+
+    .experiment-item strong {
+      font-size: 1.06rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(330px, 0.8fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 18px auto;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(217, 119, 36, 0.40), transparent);
+      pointer-events: none;
+    }
+
+    .scene-card {
+      padding: 16px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .scene-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .scene-toolbar h2,
+    .section-title {
+      margin: 0;
+      font-size: 1.06rem;
+      letter-spacing: -0.015em;
+    }
+
+    .scene-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 7px 11px;
+      border: 1px solid #e4cfb8;
+      border-radius: 999px;
+      background: rgba(255, 252, 247, 0.94);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .scene-status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .scene-status[data-state="up"]::before {
+      background: var(--green);
+    }
+
+    .scene-status[data-state="apex"]::before {
+      background: var(--red);
+      animation: pulseDot 1s ease-in-out infinite;
+    }
+
+    .scene-status[data-state="down"]::before {
+      background: var(--amber);
+    }
+
+    .scene-status[data-state="impact"]::before,
+    .scene-status[data-state="finished"]::before {
+      background: var(--red);
+    }
+
+    @keyframes pulseDot {
+      50% {
+        transform: scale(1.5);
+        opacity: 0.55;
+      }
+    }
+
+    .canvas-shell {
+      position: relative;
+      overflow: hidden;
+      min-height: 560px;
+      border: 1px solid #e3ccb2;
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, #fff7ea 0%, #fffaf3 70%, #f5dfc2 70%, #ecd0a9 100%);
+      isolation: isolate;
+    }
+
+    .canvas-shell::after {
+      content: "Modelo ideal sin resistencia del aire";
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      z-index: 2;
+      padding: 6px 9px;
+      border: 1px solid rgba(226, 205, 181, 0.94);
+      border-radius: 9px;
+      background: rgba(255, 252, 247, 0.88);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #sceneCanvas {
+      min-height: 560px;
+      touch-action: none;
+    }
+
+    .scene-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 9px 13px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: var(--primary);
+      box-shadow: 0 8px 18px rgba(185, 92, 23, 0.24);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn-neutral {
+      color: var(--text);
+      border-color: var(--border);
+      background: #fff8ee;
+    }
+
+    .btn-soft {
+      color: var(--primary-dark);
+      border-color: #efc79d;
+      background: var(--primary-soft);
+    }
+
+    .btn-danger {
+      color: #9f4848;
+      border-color: #edc2bc;
+      background: var(--red-soft);
+    }
+
+    .btn[aria-pressed="true"] {
+      color: #fff;
+      border-color: var(--primary);
+      background: var(--primary);
+    }
+
+    .timeline-panel {
+      margin-top: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: #fffaf4;
+    }
+
+    .timeline-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 9px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .range-wrap {
+      position: relative;
+      padding: 0 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .timeline-marks {
+      position: relative;
+      height: 22px;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .time-mark {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .time-mark::before {
+      content: "";
+      display: block;
+      width: 2px;
+      height: 7px;
+      margin: 0 auto 2px;
+      background: currentColor;
+    }
+
+    .time-mark.apex {
+      color: var(--red);
+    }
+
+    .time-mark.impact {
+      right: 0;
+      transform: none;
+      color: var(--amber);
+    }
+
+    .progress-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 9px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #eadccf;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #d97724, #e7a955, #63865f);
+      transition: width 0.08s linear;
+    }
+
+    .progress-label {
+      min-width: 44px;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+      text-align: right;
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .controls-card,
+    .results-card {
+      padding: 18px;
+    }
+
+    .control-grid {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .control-group {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fffaf4;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 9px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .control-label small {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .control-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 112px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      color: var(--text);
+      border: 1px solid #e4cfb8;
+      border-radius: 10px;
+      background: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"]:invalid {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .validation {
+      display: none;
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      color: #8f423d;
+      border: 1px solid #edc3bd;
+      border-radius: 11px;
+      background: var(--red-soft);
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .validation.show {
+      display: block;
+    }
+
+    .control-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .metric {
+      position: relative;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fffefa, #fff8ef);
+      outline: none;
+    }
+
+    .metric span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.035em;
+    }
+
+    .metric strong {
+      display: block;
+      overflow: hidden;
+      color: var(--text);
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .metric::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      z-index: 20;
+      width: max-content;
+      max-width: min(240px, 78vw);
+      padding: 8px 10px;
+      color: #fff;
+      border-radius: 8px;
+      background: rgba(67, 43, 31, 0.96);
+      box-shadow: var(--shadow-soft);
+      font-size: 0.76rem;
+      font-weight: 700;
+      line-height: 1.35;
+      text-transform: none;
+      letter-spacing: 0;
+      white-space: normal;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, 5px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .metric:hover::after,
+    .metric:focus-visible::after {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .wide-section {
+      margin-top: 18px;
+    }
+
+    .charts-card {
+      padding: 18px;
+    }
+
+    .charts-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .chart-box {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: #fff;
+    }
+
+    .chart-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+    }
+
+    .chart-canvas-wrap {
+      height: 330px;
+    }
+
+    .data-card {
+      padding: 18px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      background: #fff;
+    }
+
+    th,
+    td {
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      background: #fff8ee;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td {
+      font-size: 0.9rem;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    details.procedure {
+      overflow: hidden;
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    details.procedure summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      cursor: pointer;
+      font-weight: 900;
+      list-style: none;
+    }
+
+    details.procedure summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.procedure summary::after {
+      content: "+";
+      color: var(--primary);
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    details.procedure[open] summary::after {
+      content: "−";
+    }
+
+    .procedure-content {
+      padding: 0 20px 20px;
+    }
+
+    .procedure-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .math-step {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fffaf4;
+    }
+
+    .math-step h3 {
+      margin: 0 0 10px;
+      color: var(--primary-dark);
+      font-size: 0.94rem;
+    }
+
+    .equation {
+      margin: 5px 0;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 1rem;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .conclusion {
+      margin: 14px 0 0;
+      padding: 14px 16px;
+      border-left: 4px solid var(--green);
+      border-radius: 0 12px 12px 0;
+      background: var(--green-soft);
+      line-height: 1.6;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #fff8ee;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 2px 8px rgba(154, 78, 22, 0.28);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 3px solid #fff8ee;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 2px 8px rgba(154, 78, 22, 0.28);
+    }
+
+    .experiment-item {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .experiment-item::after {
+      content: "";
+      position: absolute;
+      right: -18px;
+      top: -18px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(217, 119, 36, 0.10);
+    }
+    @media (max-width: 1080px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .side-stack {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 840px) {
+      .experiment-strip,
+      .charts-grid,
+      .procedure-grid,
+      .side-stack {
+        grid-template-columns: 1fr;
+      }
+
+      .experiment-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .canvas-shell,
+      #sceneCanvas {
+        min-height: 500px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        width: min(100% - 16px, 1440px);
+        margin-top: 10px;
+      }
+
+      .hero {
+        flex-direction: column;
+        padding: 20px;
+      }
+
+      .experiment-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .scene-card,
+      .controls-card,
+      .results-card,
+      .charts-card,
+      .data-card {
+        padding: 12px;
+      }
+
+      .scene-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .canvas-shell,
+      #sceneCanvas {
+        min-height: 460px;
+      }
+
+      .scene-actions,
+      .control-buttons,
+      .toggle-grid,
+      .results-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .control-pair {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-canvas-wrap {
+        height: 280px;
+      }
+
+      .canvas-shell::after {
+        max-width: calc(100% - 24px);
+        font-size: 0.66rem;
+      }
+    }
+
+    @media (max-width: 410px) {
+      .scene-actions,
+      .control-buttons,
+      .toggle-grid,
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .timeline-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div>
+        <h1>Simulador de lanzamiento vertical</h1>
+        <p>Experimento del lanzamiento de un marcador desde una mesa</p>
+      </div>
+      <div class="badge" aria-label="Curso: Física Básica">Física Básica</div>
+    </header>
+
+    <section class="experiment-strip" aria-label="Datos principales del experimento">
+      <article class="experiment-item">
+        <span>Altura de la mesa</span>
+        <strong>0.77 m</strong>
+      </article>
+      <article class="experiment-item">
+        <span>Tiempo medido</span>
+        <strong>2.15 s</strong>
+      </article>
+      <article class="experiment-item">
+        <span>Gravedad</span>
+        <strong>9.80 m/s²</strong>
+      </article>
+      <article class="experiment-item">
+        <span>Velocidad inicial calculada</span>
+        <strong>10.18 m/s</strong>
+      </article>
+    </section>
+
+    <section class="main-grid">
+      <article class="card scene-card">
+        <div class="scene-toolbar">
+          <h2>Representación del movimiento</h2>
+          <div id="sceneStatus" class="scene-status" data-state="ready" role="status" aria-live="polite">Listo para iniciar</div>
+        </div>
+
+        <div class="canvas-shell">
+          <canvas id="sceneCanvas" aria-label="Simulación gráfica del lanzamiento vertical del marcador" tabindex="0"></canvas>
+        </div>
+
+        <div class="scene-actions" aria-label="Controles de reproducción">
+          <button id="startBtn" class="btn btn-primary" type="button" aria-label="Iniciar simulación">Iniciar</button>
+          <button id="pauseBtn" class="btn btn-neutral" type="button" aria-label="Pausar simulación" disabled>Pausar</button>
+          <button id="continueBtn" class="btn btn-soft" type="button" aria-label="Continuar simulación" disabled>Continuar</button>
+          <button id="stepBtn" class="btn btn-neutral" type="button" aria-label="Avanzar la simulación un paso">Avanzar paso</button>
+          <button id="restartBtn" class="btn btn-danger" type="button" aria-label="Reiniciar simulación">Reiniciar</button>
+          <button id="downloadBtn" class="btn btn-neutral" type="button" aria-label="Descargar captura PNG del área de simulación">Descargar PNG</button>
+        </div>
+
+        <div class="timeline-panel">
+          <div class="timeline-head">
+            <span>Control manual del tiempo</span>
+            <strong id="timelineText">0.00 s / 2.15 s</strong>
+          </div>
+          <div class="range-wrap">
+            <input id="timeRange" type="range" min="0" max="2.15" step="0.001" value="0" aria-label="Mover el marcador a un instante específico">
+            <div class="timeline-marks" aria-hidden="true">
+              <span id="apexTimeMark" class="time-mark apex">Subida: 1.04 s</span>
+              <span class="time-mark impact">Impacto</span>
+            </div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-track" role="progressbar" aria-label="Progreso de la simulación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+            <div id="progressLabel" class="progress-label">0 %</div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="side-stack">
+        <section class="card controls-card">
+          <h2 class="section-title">Parámetros y opciones</h2>
+
+          <div class="control-grid">
+            <div class="control-group">
+              <label class="control-label" for="heightRange">
+                <span>Altura inicial</span>
+                <small>m</small>
+              </label>
+              <div class="control-pair">
+                <input id="heightRange" type="range" min="0.05" max="5" step="0.01" value="0.77" aria-label="Altura inicial mediante control deslizante">
+                <input id="heightNumber" type="number" min="0.05" max="5" step="0.01" value="0.77" inputmode="decimal" aria-label="Altura inicial en metros">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="velocityRange">
+                <span>Velocidad inicial</span>
+                <small>m/s</small>
+              </label>
+              <div class="control-pair">
+                <input id="velocityRange" type="range" min="0" max="30" step="0.01" value="10.18" aria-label="Velocidad inicial mediante control deslizante">
+                <input id="velocityNumber" type="number" min="0" max="30" step="0.01" value="10.18" inputmode="decimal" aria-label="Velocidad inicial en metros por segundo">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="gravityRange">
+                <span>Gravedad</span>
+                <small>m/s²</small>
+              </label>
+              <div class="control-pair">
+                <input id="gravityRange" type="range" min="0.50" max="30" step="0.01" value="9.80" aria-label="Gravedad mediante control deslizante">
+                <input id="gravityNumber" type="number" min="0.50" max="30" step="0.01" value="9.80" inputmode="decimal" aria-label="Gravedad en metros por segundo al cuadrado">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="speedRange">
+                <span>Velocidad de animación</span>
+                <small>multiplicador</small>
+              </label>
+              <div class="control-pair">
+                <input id="speedRange" type="range" min="0.10" max="4" step="0.10" value="1" aria-label="Velocidad de animación mediante control deslizante">
+                <input id="speedNumber" type="number" min="0.10" max="4" step="0.10" value="1" inputmode="decimal" aria-label="Multiplicador de velocidad de animación">
+              </div>
+            </div>
+          </div>
+
+          <p id="validationMessage" class="validation" role="alert"></p>
+
+          <div class="control-buttons">
+            <button id="experimentBtn" class="btn btn-primary" type="button">Usar datos del experimento</button>
+            <button id="resetViewBtn" class="btn btn-neutral" type="button">Restablecer vista</button>
+          </div>
+
+          <div class="toggle-grid" aria-label="Opciones visuales">
+            <button id="trajectoryBtn" class="btn btn-neutral" type="button" aria-pressed="true">Trayectoria</button>
+            <button id="vectorsBtn" class="btn btn-neutral" type="button" aria-pressed="true">Vectores</button>
+            <button id="labelsBtn" class="btn btn-neutral" type="button" aria-pressed="true">Etiquetas</button>
+            <button id="slowBtn" class="btn btn-neutral" type="button" aria-pressed="false">Cámara lenta</button>
+            <button id="graphsBtn" class="btn btn-neutral" type="button" aria-pressed="true">Gráficas</button>
+          </div>
+        </section>
+
+        <section class="card results-card">
+          <h2 class="section-title">Resultados en tiempo real</h2>
+          <div class="results-grid">
+            <article class="metric" tabindex="0" data-tip="Tiempo transcurrido desde que el marcador abandona la mesa.">
+              <span>Tiempo actual</span>
+              <strong id="currentTime">0.00 s</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Altura instantánea medida desde el piso, donde y = 0.">
+              <span>Posición actual</span>
+              <strong id="currentPosition">0.77 m</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Cambio de posición respecto al punto de lanzamiento sobre la mesa.">
+              <span>Desplazamiento</span>
+              <strong id="currentDisplacement">0.00 m</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Velocidad instantánea. Es positiva al subir y negativa al bajar.">
+              <span>Velocidad actual</span>
+              <strong id="currentVelocity">10.18 m/s</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="La aceleración permanece constante y dirigida hacia abajo.">
+              <span>Aceleración</span>
+              <strong id="acceleration">−9.80 m/s²</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Tiempo calculado para que el marcador llegue exactamente al piso.">
+              <span>Tiempo total</span>
+              <strong id="totalTime">2.15 s</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Instante en el que la velocidad se hace cero y se alcanza la altura máxima.">
+              <span>Tiempo de subida</span>
+              <strong id="riseTime">1.04 s</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Tiempo transcurrido desde la altura máxima hasta el impacto con el piso.">
+              <span>Tiempo de bajada</span>
+              <strong id="fallTime">1.11 s</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Altura ganada por encima de la superficie de la mesa.">
+              <span>Altura adicional</span>
+              <strong id="additionalHeight">5.29 m</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Mayor altura alcanzada, medida desde el piso.">
+              <span>Altura máxima</span>
+              <strong id="maximumHeight">6.06 m</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Velocidad inmediatamente antes de tocar el piso.">
+              <span>Velocidad final</span>
+              <strong id="finalVelocity">−10.89 m/s</strong>
+            </article>
+            <article class="metric" tabindex="0" data-tip="Etapa física correspondiente al instante actual.">
+              <span>Fase actual</span>
+              <strong id="movementPhase">Listo</strong>
+            </article>
+          </div>
+        </section>
+      </aside>
+    </section>
+
+    <section id="chartsSection" class="card charts-card wide-section">
+      <div class="charts-head">
+        <h2 class="section-title">Gráficas interactivas</h2>
+        <span id="graphTimeLabel" class="scene-status" data-state="ready">t = 0.00 s</span>
+      </div>
+      <div class="charts-grid">
+        <article class="chart-box">
+          <h3>Posición contra tiempo</h3>
+          <div class="chart-canvas-wrap">
+            <canvas id="positionChart" aria-label="Gráfica de posición contra tiempo"></canvas>
+          </div>
+        </article>
+        <article class="chart-box">
+          <h3>Velocidad contra tiempo</h3>
+          <div class="chart-canvas-wrap">
+            <canvas id="velocityChart" aria-label="Gráfica de velocidad contra tiempo"></canvas>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card data-card wide-section">
+      <h2 class="section-title">Comparación de datos y resultados</h2>
+      <div class="table-wrap">
+        <table aria-label="Tabla de valores experimentales y calculados">
+          <thead>
+            <tr>
+              <th>Magnitud</th>
+              <th>Tipo</th>
+              <th>Valor</th>
+              <th>Unidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Altura de la mesa</td><td>Experimental</td><td id="tableHeight">0.77</td><td>m</td></tr>
+            <tr><td>Tiempo medido</td><td>Experimental</td><td>2.15</td><td>s</td></tr>
+            <tr><td>Gravedad</td><td>Modelo</td><td id="tableGravity">9.80</td><td>m/s²</td></tr>
+            <tr><td>Velocidad inicial</td><td>Calculado / ajustable</td><td id="tableInitialVelocity">10.18</td><td>m/s</td></tr>
+            <tr><td>Tiempo total</td><td>Calculado</td><td id="tableTotalTime">2.15</td><td>s</td></tr>
+            <tr><td>Altura máxima</td><td>Calculado</td><td id="tableMaximumHeight">6.06</td><td>m</td></tr>
+            <tr><td>Velocidad final</td><td>Calculado</td><td id="tableFinalVelocity">−10.89</td><td>m/s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="procedure">
+      <summary>Procedimiento del experimento</summary>
+      <div class="procedure-content">
+        <div class="procedure-grid">
+          <article class="math-step">
+            <h3>1. Datos</h3>
+            <p class="equation">y₀ = 0.77 m</p>
+            <p class="equation">t = 2.15 s</p>
+            <p class="equation">g = 9.80 m/s²</p>
+            <p class="equation">y = 0 m</p>
+          </article>
+
+          <article class="math-step">
+            <h3>2. Cálculo de la velocidad inicial</h3>
+            <p class="equation">0 = 0.77 + v₀(2.15) − ½(9.80)(2.15)²</p>
+            <p class="equation">0 = 0.77 + 2.15v₀ − 22.65</p>
+            <p class="equation">2.15v₀ = 21.88</p>
+            <p class="equation">v₀ = 21.88 / 2.15</p>
+            <p class="equation"><strong>v₀ ≈ 10.18 m/s</strong></p>
+          </article>
+
+          <article class="math-step">
+            <h3>3. Tiempo de subida</h3>
+            <p class="equation">t<sub>subida</sub> = v₀ / g</p>
+            <p class="equation">t<sub>subida</sub> = 10.18 / 9.80</p>
+            <p class="equation"><strong>t<sub>subida</sub> ≈ 1.04 s</strong></p>
+          </article>
+
+          <article class="math-step">
+            <h3>4. Altura adicional</h3>
+            <p class="equation">Δy = v₀² / 2g</p>
+            <p class="equation">Δy = (10.18)² / [2(9.80)]</p>
+            <p class="equation"><strong>Δy ≈ 5.29 m</strong></p>
+          </article>
+
+          <article class="math-step">
+            <h3>5. Altura máxima respecto al piso</h3>
+            <p class="equation">y<sub>máxima</sub> = 0.77 + 5.29</p>
+            <p class="equation"><strong>y<sub>máxima</sub> ≈ 6.06 m</strong></p>
+          </article>
+
+          <article class="math-step">
+            <h3>6. Tiempo de bajada</h3>
+            <p class="equation">t<sub>bajada</sub> = 2.15 − 1.04</p>
+            <p class="equation"><strong>t<sub>bajada</sub> ≈ 1.11 s</strong></p>
+          </article>
+
+          <article class="math-step">
+            <h3>7. Velocidad al llegar al piso</h3>
+            <p class="equation">v<sub>f</sub> = v₀ − gt</p>
+            <p class="equation">v<sub>f</sub> = 10.18 − 9.80(2.15)</p>
+            <p class="equation"><strong>v<sub>f</sub> ≈ −10.89 m/s</strong></p>
+          </article>
+
+          <article class="math-step">
+            <h3>8. Aceleración</h3>
+            <p class="equation"><strong>a = −9.80 m/s²</strong></p>
+          </article>
+        </div>
+
+        <p class="conclusion"><strong>Conclusión:</strong> El marcador fue lanzado verticalmente hacia arriba desde una mesa de 0.77 m. Su velocidad inicial fue aproximadamente 10.18 m/s, alcanzó una altura máxima de 6.06 m respecto al piso y llegó al suelo después de 2.15 s con una velocidad aproximada de −10.89 m/s.</p>
+      </div>
+    </details>
+
+    <p class="footer-note">Los resultados corresponden a un modelo ideal de movimiento vertical con aceleración gravitatoria constante y sin resistencia del aire.</p>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const EXPERIMENT = Object.freeze({
+        height: 0.77,
+        measuredTime: 2.15,
+        gravity: 9.80,
+        initialVelocity: 10.18
+      });
+
+      const LIMITS = Object.freeze({
+        height: { min: 0.05, max: 5 },
+        velocity: { min: 0, max: 30 },
+        gravity: { min: 0.50, max: 30 },
+        speed: { min: 0.10, max: 4 }
+      });
+
+      const $ = (id) => document.getElementById(id);
+
+      const elements = {
+        sceneCanvas: $("sceneCanvas"),
+        positionChart: $("positionChart"),
+        velocityChart: $("velocityChart"),
+        sceneStatus: $("sceneStatus"),
+        graphTimeLabel: $("graphTimeLabel"),
+        startBtn: $("startBtn"),
+        pauseBtn: $("pauseBtn"),
+        continueBtn: $("continueBtn"),
+        stepBtn: $("stepBtn"),
+        restartBtn: $("restartBtn"),
+        downloadBtn: $("downloadBtn"),
+        experimentBtn: $("experimentBtn"),
+        resetViewBtn: $("resetViewBtn"),
+        trajectoryBtn: $("trajectoryBtn"),
+        vectorsBtn: $("vectorsBtn"),
+        labelsBtn: $("labelsBtn"),
+        slowBtn: $("slowBtn"),
+        graphsBtn: $("graphsBtn"),
+        chartsSection: $("chartsSection"),
+        timeRange: $("timeRange"),
+        timelineText: $("timelineText"),
+        apexTimeMark: $("apexTimeMark"),
+        progressTrack: $("progressTrack"),
+        progressFill: $("progressFill"),
+        progressLabel: $("progressLabel"),
+        validationMessage: $("validationMessage"),
+        heightRange: $("heightRange"),
+        heightNumber: $("heightNumber"),
+        velocityRange: $("velocityRange"),
+        velocityNumber: $("velocityNumber"),
+        gravityRange: $("gravityRange"),
+        gravityNumber: $("gravityNumber"),
+        speedRange: $("speedRange"),
+        speedNumber: $("speedNumber"),
+        currentTime: $("currentTime"),
+        currentPosition: $("currentPosition"),
+        currentDisplacement: $("currentDisplacement"),
+        currentVelocity: $("currentVelocity"),
+        acceleration: $("acceleration"),
+        totalTime: $("totalTime"),
+        riseTime: $("riseTime"),
+        fallTime: $("fallTime"),
+        additionalHeight: $("additionalHeight"),
+        maximumHeight: $("maximumHeight"),
+        finalVelocity: $("finalVelocity"),
+        movementPhase: $("movementPhase"),
+        tableHeight: $("tableHeight"),
+        tableGravity: $("tableGravity"),
+        tableInitialVelocity: $("tableInitialVelocity"),
+        tableTotalTime: $("tableTotalTime"),
+        tableMaximumHeight: $("tableMaximumHeight"),
+        tableFinalVelocity: $("tableFinalVelocity")
+      };
+
+      const contexts = {
+        scene: elements.sceneCanvas.getContext("2d"),
+        position: elements.positionChart.getContext("2d"),
+        velocity: elements.velocityChart.getContext("2d")
+      };
+
+      const state = {
+        time: 0,
+        mode: "ready",
+        running: false,
+        lastFrame: null,
+        animationFrame: null,
+        impactTimer: null,
+        impactStartedAt: 0,
+        showTrajectory: true,
+        showVectors: true,
+        showLabels: true,
+        slowMotion: false,
+        showGraphs: true,
+        lastValid: {
+          height: EXPERIMENT.height,
+          velocity: EXPERIMENT.initialVelocity,
+          gravity: EXPERIMENT.gravity,
+          speed: 1
+        }
+      };
+
+      const controlPairs = [
+        { key: "height", range: elements.heightRange, number: elements.heightNumber, limits: LIMITS.height, label: "altura inicial" },
+        { key: "velocity", range: elements.velocityRange, number: elements.velocityNumber, limits: LIMITS.velocity, label: "velocidad inicial" },
+        { key: "gravity", range: elements.gravityRange, number: elements.gravityNumber, limits: LIMITS.gravity, label: "gravedad" },
+        { key: "speed", range: elements.speedRange, number: elements.speedNumber, limits: LIMITS.speed, label: "velocidad de animación" }
+      ];
+
+      function clamp(value, min, max) {
+        return Math.min(Math.max(value, min), max);
+      }
+
+      function finiteNumber(value, fallback = 0) {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : fallback;
+      }
+
+      function formatNumber(value, decimals = 2) {
+        const safe = Math.abs(value) < 0.0005 ? 0 : value;
+        const sign = safe < 0 ? "−" : "";
+        return `${sign}${Math.abs(safe).toFixed(decimals)}`;
+      }
+
+      function obtenerDatos() {
+        return {
+          height: finiteNumber(elements.heightNumber.value, state.lastValid.height),
+          velocity: finiteNumber(elements.velocityNumber.value, state.lastValid.velocity),
+          gravity: finiteNumber(elements.gravityNumber.value, state.lastValid.gravity),
+          speed: finiteNumber(elements.speedNumber.value, state.lastValid.speed)
+        };
+      }
+
+      function validarDatos(datos, showMessage = true) {
+        const errors = [];
+
+        if (!Number.isFinite(datos.height) || datos.height < LIMITS.height.min || datos.height > LIMITS.height.max) {
+          errors.push(`La altura inicial debe estar entre ${LIMITS.height.min.toFixed(2)} m y ${LIMITS.height.max.toFixed(2)} m.`);
+        }
+        if (!Number.isFinite(datos.velocity) || datos.velocity < LIMITS.velocity.min || datos.velocity > LIMITS.velocity.max) {
+          errors.push(`La velocidad inicial debe estar entre ${LIMITS.velocity.min.toFixed(2)} m/s y ${LIMITS.velocity.max.toFixed(2)} m/s.`);
+        }
+        if (!Number.isFinite(datos.gravity) || datos.gravity < LIMITS.gravity.min || datos.gravity > LIMITS.gravity.max) {
+          errors.push(`La gravedad debe estar entre ${LIMITS.gravity.min.toFixed(2)} m/s² y ${LIMITS.gravity.max.toFixed(2)} m/s².`);
+        }
+        if (!Number.isFinite(datos.speed) || datos.speed < LIMITS.speed.min || datos.speed > LIMITS.speed.max) {
+          errors.push(`La velocidad de animación debe estar entre ${LIMITS.speed.min.toFixed(2)}× y ${LIMITS.speed.max.toFixed(2)}×.`);
+        }
+
+        if (showMessage) {
+          elements.validationMessage.textContent = errors.join(" ");
+          elements.validationMessage.classList.toggle("show", errors.length > 0);
+        }
+
+        return { valid: errors.length === 0, errors };
+      }
+
+      function calcularResultados(datos = obtenerDatos()) {
+        const safeHeight = clamp(finiteNumber(datos.height, EXPERIMENT.height), LIMITS.height.min, LIMITS.height.max);
+        const safeVelocity = clamp(finiteNumber(datos.velocity, EXPERIMENT.initialVelocity), LIMITS.velocity.min, LIMITS.velocity.max);
+        const safeGravity = clamp(finiteNumber(datos.gravity, EXPERIMENT.gravity), LIMITS.gravity.min, LIMITS.gravity.max);
+        const discriminant = Math.max(0, safeVelocity ** 2 + 2 * safeGravity * safeHeight);
+        const totalTime = (safeVelocity + Math.sqrt(discriminant)) / safeGravity;
+        const riseTime = safeVelocity / safeGravity;
+        const additionalHeight = safeVelocity ** 2 / (2 * safeGravity);
+        const maximumHeight = safeHeight + additionalHeight;
+        const fallTime = Math.max(0, totalTime - riseTime);
+        const finalVelocity = safeVelocity - safeGravity * totalTime;
+
+        return {
+          totalTime,
+          riseTime,
+          fallTime,
+          additionalHeight,
+          maximumHeight,
+          finalVelocity
+        };
+      }
+
+      function calcularEstado(time, datos = obtenerDatos(), results = calcularResultados(datos)) {
+        const t = clamp(finiteNumber(time, 0), 0, results.totalTime);
+        let position = datos.height + datos.velocity * t - 0.5 * datos.gravity * t ** 2;
+        let velocity = datos.velocity - datos.gravity * t;
+
+        if (t >= results.totalTime - 1e-6) {
+          position = 0;
+          velocity = results.finalVelocity;
+        }
+
+        if (Math.abs(velocity) < 0.005) {
+          velocity = 0;
+        }
+
+        return {
+          time: t,
+          position: Math.max(0, position),
+          displacement: Math.max(0, position) - datos.height,
+          velocity,
+          acceleration: -datos.gravity
+        };
+      }
+
+      function getPhysicalPhase(current, results) {
+        const apexTolerance = Math.max(0.015, results.totalTime * 0.008);
+        const impactTolerance = Math.max(0.004, results.totalTime * 0.002);
+
+        if (current.time >= results.totalTime - impactTolerance) {
+          return "Impacto con el piso";
+        }
+        if (Math.abs(current.time - results.riseTime) <= apexTolerance || Math.abs(current.velocity) <= 0.08) {
+          return "Altura máxima";
+        }
+        if (current.velocity > 0) {
+          return "Subiendo";
+        }
+        return "Bajando";
+      }
+
+      function actualizarEstadoMovimiento(current, results) {
+        const phase = getPhysicalPhase(current, results);
+        let label = phase;
+        let visualState = "ready";
+
+        if (state.mode === "ready") {
+          label = "Listo para iniciar";
+          visualState = "ready";
+        } else if (state.mode === "paused") {
+          label = "Simulación pausada";
+          visualState = "paused";
+        } else if (state.mode === "impact") {
+          label = "Impacto con el piso";
+          visualState = "impact";
+        } else if (state.mode === "finished") {
+          label = "Simulación finalizada";
+          visualState = "finished";
+        } else if (phase === "Subiendo") {
+          visualState = "up";
+        } else if (phase === "Altura máxima") {
+          visualState = "apex";
+        } else if (phase === "Bajando") {
+          visualState = "down";
+        } else {
+          visualState = "impact";
+        }
+
+        elements.sceneStatus.textContent = label;
+        elements.sceneStatus.dataset.state = visualState;
+        elements.graphTimeLabel.textContent = `t = ${current.time.toFixed(2)} s`;
+        elements.graphTimeLabel.dataset.state = visualState;
+        elements.movementPhase.textContent = phase;
+      }
+
+      function actualizarBotones() {
+        elements.startBtn.disabled = state.running || (state.mode === "paused");
+        elements.pauseBtn.disabled = !state.running;
+        elements.continueBtn.disabled = state.mode !== "paused";
+        elements.stepBtn.disabled = state.running;
+      }
+
+      function actualizarInterfaz() {
+        const datos = obtenerDatos();
+        const validation = validarDatos(datos, true);
+        if (!validation.valid) {
+          return;
+        }
+
+        const results = calcularResultados(datos);
+        state.time = clamp(state.time, 0, results.totalTime);
+        const current = calcularEstado(state.time, datos, results);
+        const progress = results.totalTime > 0 ? clamp((current.time / results.totalTime) * 100, 0, 100) : 0;
+        const apexPercent = results.totalTime > 0 ? clamp((results.riseTime / results.totalTime) * 100, 0, 100) : 0;
+
+        elements.timeRange.max = results.totalTime.toFixed(6);
+        elements.timeRange.value = current.time.toFixed(6);
+        elements.timelineText.textContent = `${current.time.toFixed(2)} s / ${results.totalTime.toFixed(2)} s`;
+        elements.apexTimeMark.style.left = `${apexPercent}%`;
+        elements.apexTimeMark.textContent = `Subida: ${results.riseTime.toFixed(2)} s`;
+        elements.progressFill.style.width = `${progress}%`;
+        elements.progressLabel.textContent = `${Math.round(progress)} %`;
+        elements.progressTrack.setAttribute("aria-valuenow", String(Math.round(progress)));
+
+        elements.currentTime.textContent = `${current.time.toFixed(2)} s`;
+        elements.currentPosition.textContent = `${formatNumber(current.position)} m`;
+        elements.currentDisplacement.textContent = `${formatNumber(current.displacement)} m`;
+        elements.currentVelocity.textContent = `${formatNumber(current.velocity)} m/s`;
+        elements.acceleration.textContent = `${formatNumber(current.acceleration)} m/s²`;
+        elements.totalTime.textContent = `${results.totalTime.toFixed(2)} s`;
+        elements.riseTime.textContent = `${results.riseTime.toFixed(2)} s`;
+        elements.fallTime.textContent = `${results.fallTime.toFixed(2)} s`;
+        elements.additionalHeight.textContent = `${results.additionalHeight.toFixed(2)} m`;
+        elements.maximumHeight.textContent = `${results.maximumHeight.toFixed(2)} m`;
+        elements.finalVelocity.textContent = `${formatNumber(results.finalVelocity)} m/s`;
+
+        elements.tableHeight.textContent = datos.height.toFixed(2);
+        elements.tableGravity.textContent = datos.gravity.toFixed(2);
+        elements.tableInitialVelocity.textContent = datos.velocity.toFixed(2);
+        elements.tableTotalTime.textContent = results.totalTime.toFixed(2);
+        elements.tableMaximumHeight.textContent = results.maximumHeight.toFixed(2);
+        elements.tableFinalVelocity.textContent = formatNumber(results.finalVelocity);
+
+        actualizarEstadoMovimiento(current, results);
+        actualizarBotones();
+        dibujarEscena(current, datos, results);
+        if (state.showGraphs) {
+          dibujarGraficas(current, datos, results);
+        }
+      }
+
+      function resizeCanvas(canvas, ctx) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        const width = Math.max(1, Math.round(rect.width * dpr));
+        const height = Math.max(1, Math.round(rect.height * dpr));
+
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { width: rect.width, height: rect.height, dpr };
+      }
+
+      function roundedRectPath(ctx, x, y, width, height, radius) {
+        const r = Math.min(Math.max(0, radius), Math.abs(width) / 2, Math.abs(height) / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + width - r, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+        ctx.lineTo(x + width, y + height - r);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+        ctx.lineTo(x + r, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, width = 2.2, head = 8) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function fitText(ctx, text, maxWidth, initialSize = 12, minSize = 9) {
+        let size = initialSize;
+        while (size > minSize) {
+          ctx.font = `700 ${size}px system-ui, sans-serif`;
+          if (ctx.measureText(text).width <= maxWidth) {
+            break;
+          }
+          size -= 1;
+        }
+        return size;
+      }
+
+      function visualXForTime(time, results, centerX, separation) {
+        if (results.riseTime <= 0.0001) {
+          const q = results.totalTime > 0 ? time / results.totalTime : 0;
+          return centerX + separation * q;
+        }
+
+        if (time <= results.riseTime) {
+          const p = clamp(time / results.riseTime, 0, 1);
+          return centerX - separation * Math.sin((Math.PI / 2) * p);
+        }
+
+        const fallDuration = Math.max(0.0001, results.totalTime - results.riseTime);
+        const q = clamp((time - results.riseTime) / fallDuration, 0, 1);
+        return centerX - separation + 2 * separation * q;
+      }
+
+      function drawGridScene(ctx, width, floorY, topY, yToPx, maxScaleHeight) {
+        const step = maxScaleHeight <= 8 ? 1 : maxScaleHeight <= 20 ? 2 : 5;
+        ctx.save();
+        ctx.strokeStyle = "rgba(78, 101, 137, 0.14)";
+        ctx.fillStyle = "#8a786c";
+        ctx.lineWidth = 1;
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.setLineDash([4, 6]);
+
+        for (let meter = 0; meter <= maxScaleHeight + 0.001; meter += step) {
+          const y = yToPx(meter);
+          if (y < topY - 1 || y > floorY + 1) continue;
+          ctx.beginPath();
+          ctx.moveTo(48, y);
+          ctx.lineTo(width - 30, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillText(`${meter.toFixed(0)} m`, 10, y + 4);
+          ctx.setLineDash([4, 6]);
+        }
+        ctx.restore();
+      }
+
+      function dibujarMesa(ctx, geometry, datos) {
+        const { tableX, tableY, tableWidth, floorY } = geometry;
+        ctx.save();
+        ctx.fillStyle = "#9b6b45";
+        ctx.strokeStyle = "#6f472d";
+        ctx.lineWidth = 1.5;
+
+        roundedRectPath(ctx, tableX, tableY - 8, tableWidth, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        const legWidth = Math.max(8, tableWidth * 0.055);
+        ctx.fillRect(tableX + tableWidth * 0.12, tableY + 7, legWidth, floorY - tableY - 7);
+        ctx.fillRect(tableX + tableWidth * 0.82, tableY + 7, legWidth, floorY - tableY - 7);
+
+        if (state.showLabels) {
+          ctx.fillStyle = "#3b2a22";
+          ctx.font = "700 12px system-ui, sans-serif";
+          ctx.fillText(`Mesa: ${datos.height.toFixed(2)} m`, tableX + 8, tableY + 34);
+        }
+        ctx.restore();
+      }
+
+      function dibujarIndicadorAlturaMesa(ctx, geometry, datos) {
+        const { floorY, tableY, tableX } = geometry;
+        const x = Math.max(36, tableX - 28);
+
+        ctx.save();
+        ctx.strokeStyle = "#d97724";
+        ctx.fillStyle = "#d97724";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, floorY);
+        ctx.lineTo(x, tableY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawArrow(ctx, x, floorY - 3, x, tableY + 3, "#d97724", 1.8, 7);
+        drawArrow(ctx, x, tableY + 3, x, floorY - 3, "#d97724", 1.8, 7);
+
+        if (state.showLabels) {
+          ctx.save();
+          ctx.translate(x - 8, (floorY + tableY) / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.font = "800 11px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`${datos.height.toFixed(2)} m`, 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function dibujarTrayectoria(ctx, geometry, datos, results) {
+        if (!state.showTrajectory) return;
+
+        const { yToPx, centerX, separation } = geometry;
+        const samples = 130;
+        ctx.save();
+        ctx.strokeStyle = "#63865f";
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 7]);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+
+        for (let i = 0; i <= samples; i += 1) {
+          const t = (results.totalTime * i) / samples;
+          const physical = calcularEstado(t, datos, results);
+          const x = visualXForTime(t, results, centerX, separation);
+          const y = yToPx(physical.position);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function dibujarMarcador(ctx, x, y, angle = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.shadowColor = "rgba(26, 53, 112, 0.24)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+
+        ctx.fillStyle = "#d97724";
+        roundedRectPath(ctx, -22, -7, 39, 14, 5);
+        ctx.fill();
+
+        ctx.shadowColor = "transparent";
+        ctx.fillStyle = "#fff0cf";
+        roundedRectPath(ctx, -13, -5, 20, 10, 3);
+        ctx.fill();
+
+        ctx.fillStyle = "#6b3a16";
+        ctx.beginPath();
+        ctx.moveTo(17, -6);
+        ctx.lineTo(25, 0);
+        ctx.lineTo(17, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#fffaf2";
+        ctx.fillRect(-19, -4, 5, 8);
+        ctx.restore();
+      }
+
+      function dibujarVectores(ctx, geometry, current, datos, results, markerX, markerY) {
+        if (!state.showVectors) return;
+
+        const { width, topY } = geometry;
+        const velocityMagnitude = Math.abs(current.velocity);
+        const maxVelocity = Math.max(datos.velocity, Math.abs(results.finalVelocity), 1);
+        const velocityLength = 28 + 58 * (velocityMagnitude / maxVelocity);
+        const velocityDirection = current.velocity >= 0 ? -1 : 1;
+        const vectorX = markerX + 34;
+
+        if (velocityMagnitude > 0.06) {
+          drawArrow(ctx, vectorX, markerY, vectorX, markerY + velocityDirection * velocityLength, "#d97724", 2.5, 9);
+          if (state.showLabels) {
+            ctx.save();
+            ctx.fillStyle = "#9a4e16";
+            ctx.font = "800 11px system-ui, sans-serif";
+            ctx.textAlign = vectorX > width - 150 ? "right" : "left";
+            const textX = vectorX > width - 150 ? vectorX - 8 : vectorX + 8;
+            const textY = markerY + velocityDirection * velocityLength * 0.55;
+            ctx.fillText(`v = ${formatNumber(current.velocity)} m/s`, textX, textY);
+            ctx.restore();
+          }
+        } else if (state.showLabels) {
+          ctx.save();
+          ctx.fillStyle = "#9a4e16";
+          ctx.font = "800 11px system-ui, sans-serif";
+          ctx.fillText("v ≈ 0 m/s", vectorX + 8, markerY - 2);
+          ctx.restore();
+        }
+
+        const gx = width - 58;
+        const gy = topY + 40;
+        drawArrow(ctx, gx, gy, gx, gy + 72, "#c95f5f", 2.4, 9);
+        if (state.showLabels) {
+          ctx.save();
+          ctx.fillStyle = "#9f4848";
+          ctx.font = "800 11px system-ui, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(`g = ${datos.gravity.toFixed(2)} m/s²`, gx - 9, gy + 40);
+          ctx.restore();
+        }
+      }
+
+      function dibujarEjeSignos(ctx, geometry) {
+        const { axisX, tableY, floorY, topY } = geometry;
+        ctx.save();
+        drawArrow(ctx, axisX, floorY - 12, axisX, topY + 16, "#3b2a22", 2, 8);
+        if (state.showLabels) {
+          ctx.fillStyle = "#3b2a22";
+          ctx.font = "900 13px system-ui, sans-serif";
+          ctx.fillText("+", axisX + 10, Math.max(topY + 34, tableY - 44));
+          ctx.fillText("−", axisX + 10, Math.min(floorY - 20, tableY + 48));
+          ctx.font = "800 11px system-ui, sans-serif";
+          ctx.fillText("Eje y", axisX + 10, topY + 18);
+        }
+        ctx.restore();
+      }
+
+      function dibujarAlturaMaxima(ctx, geometry, results) {
+        const { width, yToPx, centerX, separation } = geometry;
+        const y = yToPx(results.maximumHeight);
+        const apexX = visualXForTime(results.riseTime, results, centerX, separation);
+
+        ctx.save();
+        ctx.strokeStyle = "#c95f5f";
+        ctx.fillStyle = "#c95f5f";
+        ctx.lineWidth = 1.7;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.moveTo(Math.max(54, apexX - 90), y);
+        ctx.lineTo(width - 34, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(apexX, y, state.mode === "running" && Math.abs(state.time - results.riseTime) < 0.04 ? 8 : 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (state.showLabels) {
+          const label = `Altura máxima: ${results.maximumHeight.toFixed(2)} m`;
+          const size = fitText(ctx, label, Math.max(120, width - apexX - 45), 12, 9);
+          ctx.font = `800 ${size}px system-ui, sans-serif`;
+          ctx.fillText(label, Math.min(apexX + 14, width - ctx.measureText(label).width - 20), y - 10);
+        }
+        ctx.restore();
+      }
+
+      function dibujarImpacto(ctx, x, floorY) {
+        const impactActive = state.mode === "impact" || state.mode === "finished";
+        if (!impactActive) return;
+
+        const elapsed = state.mode === "impact" ? Math.max(0, performance.now() - state.impactStartedAt) : 520;
+        const progress = clamp(elapsed / 650, 0, 1);
+        const radius = 8 + progress * 24;
+        const alpha = 1 - progress;
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(196, 63, 75, ${0.72 * alpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(x, floorY - 1, radius, radius * 0.28, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(169, 104, 10, ${0.8 * alpha})`;
+        for (let i = 0; i < 6; i += 1) {
+          const angle = Math.PI + (i * Math.PI) / 5;
+          const x1 = x + Math.cos(angle) * 10;
+          const y1 = floorY - 4 + Math.sin(angle) * 5;
+          const x2 = x + Math.cos(angle) * (20 + progress * 12);
+          const y2 = floorY - 4 + Math.sin(angle) * (10 + progress * 7);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function dibujarInfoActual(ctx, geometry, current) {
+        if (!state.showLabels) return;
+        const { width, floorY } = geometry;
+        const boxWidth = Math.min(190, Math.max(150, width * 0.25));
+        const boxHeight = 82;
+        const x = width - boxWidth - 18;
+        const y = floorY - boxHeight - 22;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+        ctx.strokeStyle = "rgba(205, 216, 231, 0.95)";
+        roundedRectPath(ctx, x, y, boxWidth, boxHeight, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#3b2a22";
+        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.fillText(`t = ${current.time.toFixed(2)} s`, x + 12, y + 24);
+        ctx.fillText(`y = ${current.position.toFixed(2)} m`, x + 12, y + 45);
+        ctx.fillText(`v = ${formatNumber(current.velocity)} m/s`, x + 12, y + 66);
+        ctx.restore();
+      }
+
+      function dibujarEscena(current, datos, results) {
+        const ctx = contexts.scene;
+        const size = resizeCanvas(elements.sceneCanvas, ctx);
+        const { width, height } = size;
+        ctx.clearRect(0, 0, width, height);
+
+        const topY = 36;
+        const floorY = height - 58;
+        const usableHeight = Math.max(200, floorY - topY);
+        const maxScaleHeight = Math.max(2, results.maximumHeight * 1.16);
+        const pxPerMeter = usableHeight / maxScaleHeight;
+        const yToPx = (meters) => floorY - meters * pxPerMeter;
+        const tableY = yToPx(datos.height);
+        const tableWidth = clamp(width * 0.29, 135, 230);
+        const tableX = clamp(width * 0.14, 64, width - tableWidth - 180);
+        const centerX = tableX + tableWidth * 0.66;
+        const separation = clamp(width * 0.085, 34, 76);
+        const axisX = Math.min(width - 100, centerX + separation + 94);
+
+        const geometry = {
+          width,
+          height,
+          topY,
+          floorY,
+          yToPx,
+          tableY,
+          tableX,
+          tableWidth,
+          centerX,
+          separation,
+          axisX
+        };
+
+        drawGridScene(ctx, width, floorY, topY, yToPx, maxScaleHeight);
+
+        ctx.save();
+        ctx.strokeStyle = "#8a6644";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(22, floorY);
+        ctx.lineTo(width - 22, floorY);
+        ctx.stroke();
+        if (state.showLabels) {
+          ctx.fillStyle = "#6b4c31";
+          ctx.font = "800 12px system-ui, sans-serif";
+          const floorLabel = "Piso, y = 0";
+          ctx.fillText(floorLabel, width - ctx.measureText(floorLabel).width - 28, floorY + 22);
+        }
+        ctx.restore();
+
+        dibujarMesa(ctx, geometry, datos);
+        dibujarIndicadorAlturaMesa(ctx, geometry, datos);
+        dibujarEjeSignos(ctx, geometry);
+        dibujarTrayectoria(ctx, geometry, datos, results);
+        dibujarAlturaMaxima(ctx, geometry, results);
+
+        const markerX = visualXForTime(current.time, results, centerX, separation);
+        const markerY = yToPx(current.position);
+        const normalizedVelocity = clamp(current.velocity / Math.max(Math.abs(results.finalVelocity), datos.velocity, 1), -1, 1);
+        const markerAngle = -normalizedVelocity * 0.07;
+
+        dibujarMarcador(ctx, markerX, markerY, markerAngle);
+
+        if (state.showLabels) {
+          ctx.save();
+          ctx.fillStyle = "#9a4e16";
+          ctx.font = "800 11px system-ui, sans-serif";
+          const labelX = clamp(markerX - 24, 12, width - 96);
+          const labelY = Math.max(20, markerY - 17);
+          ctx.fillText("Marcador", labelX, labelY);
+          ctx.restore();
+        }
+
+        dibujarVectores(ctx, geometry, current, datos, results, markerX, markerY);
+        dibujarImpacto(ctx, markerX, floorY);
+        dibujarInfoActual(ctx, geometry, current);
+
+        if (state.mode === "ready" && state.showVectors && datos.velocity > 0) {
+          const startX = centerX + 34;
+          const startY = tableY;
+          drawArrow(ctx, startX, startY, startX, startY - 72, "#d97724", 2.4, 9);
+          if (state.showLabels) {
+            ctx.save();
+            ctx.fillStyle = "#9a4e16";
+            ctx.font = "800 11px system-ui, sans-serif";
+            ctx.fillText(`v₀ = ${datos.velocity.toFixed(2)} m/s`, startX + 8, startY - 40);
+            ctx.restore();
+          }
+        }
+      }
+
+      function niceStep(range, targetTicks = 5) {
+        if (!Number.isFinite(range) || range <= 0) return 1;
+        const rough = range / targetTicks;
+        const exponent = Math.floor(Math.log10(rough));
+        const fraction = rough / 10 ** exponent;
+        let niceFraction;
+        if (fraction <= 1) niceFraction = 1;
+        else if (fraction <= 2) niceFraction = 2;
+        else if (fraction <= 5) niceFraction = 5;
+        else niceFraction = 10;
+        return niceFraction * 10 ** exponent;
+      }
+
+      function drawChartBase(ctx, width, height, config) {
+        const margin = { left: 58, right: 18, top: 20, bottom: 46 };
+        const plot = {
+          x: margin.left,
+          y: margin.top,
+          width: Math.max(40, width - margin.left - margin.right),
+          height: Math.max(40, height - margin.top - margin.bottom)
+        };
+
+        const xMin = config.xMin;
+        const xMax = config.xMax;
+        const yMin = config.yMin;
+        const yMax = config.yMax;
+        const xToPx = (x) => plot.x + ((x - xMin) / Math.max(1e-9, xMax - xMin)) * plot.width;
+        const yToPx = (y) => plot.y + plot.height - ((y - yMin) / Math.max(1e-9, yMax - yMin)) * plot.height;
+
+        ctx.save();
+        ctx.fillStyle = "#fffdf9";
+        ctx.fillRect(0, 0, width, height);
+
+        const xStep = niceStep(xMax - xMin, 5);
+        const yStep = niceStep(yMax - yMin, 5);
+
+        ctx.strokeStyle = "#eadfd2";
+        ctx.fillStyle = "#806f63";
+        ctx.lineWidth = 1;
+        ctx.font = "10px system-ui, sans-serif";
+
+        for (let x = Math.ceil(xMin / xStep) * xStep; x <= xMax + 1e-9; x += xStep) {
+          const px = xToPx(x);
+          ctx.beginPath();
+          ctx.moveTo(px, plot.y);
+          ctx.lineTo(px, plot.y + plot.height);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText(x.toFixed(xStep < 1 ? 1 : 0), px, plot.y + plot.height + 18);
+        }
+
+        for (let y = Math.ceil(yMin / yStep) * yStep; y <= yMax + 1e-9; y += yStep) {
+          const py = yToPx(y);
+          ctx.beginPath();
+          ctx.moveTo(plot.x, py);
+          ctx.lineTo(plot.x + plot.width, py);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(formatNumber(y, yStep < 1 ? 1 : 0), plot.x - 8, py + 3);
+        }
+
+        ctx.strokeStyle = "#9b8877";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(plot.x, plot.y);
+        ctx.lineTo(plot.x, plot.y + plot.height);
+        ctx.lineTo(plot.x + plot.width, plot.y + plot.height);
+        ctx.stroke();
+
+        ctx.fillStyle = "#4a3529";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(config.xLabel, plot.x + plot.width / 2, height - 8);
+        ctx.save();
+        ctx.translate(14, plot.y + plot.height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(config.yLabel, 0, 0);
+        ctx.restore();
+        ctx.restore();
+
+        return { plot, xToPx, yToPx };
+      }
+
+      function drawLegend(ctx, width, items) {
+        ctx.save();
+        ctx.font = "700 10px system-ui, sans-serif";
+        let x = width - 14;
+        const y = 14;
+        ctx.textAlign = "right";
+        for (let i = items.length - 1; i >= 0; i -= 1) {
+          const item = items[i];
+          const textWidth = ctx.measureText(item.label).width;
+          ctx.fillStyle = item.color;
+          ctx.beginPath();
+          ctx.arc(x - textWidth - 9, y - 3, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#6e5c50";
+          ctx.fillText(item.label, x, y);
+          x -= textWidth + 24;
+        }
+        ctx.restore();
+      }
+
+      function drawPositionChart(current, datos, results) {
+        const ctx = contexts.position;
+        const { width, height } = resizeCanvas(elements.positionChart, ctx);
+        ctx.clearRect(0, 0, width, height);
+
+        const yMax = Math.max(1, results.maximumHeight * 1.15);
+        const base = drawChartBase(ctx, width, height, {
+          xMin: 0,
+          xMax: results.totalTime,
+          yMin: 0,
+          yMax,
+          xLabel: "Tiempo, t (s)",
+          yLabel: "Posición, y (m)"
+        });
+
+        ctx.save();
+        ctx.strokeStyle = "#d97724";
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        const samples = 160;
+        for (let i = 0; i <= samples; i += 1) {
+          const t = (results.totalTime * i) / samples;
+          const p = calcularEstado(t, datos, results).position;
+          const x = base.xToPx(t);
+          const y = base.yToPx(p);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const currentX = base.xToPx(current.time);
+        const currentY = base.yToPx(current.position);
+        ctx.strokeStyle = "rgba(23, 34, 53, 0.38)";
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(currentX, base.plot.y);
+        ctx.lineTo(currentX, base.plot.y + base.plot.height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#d97724";
+        ctx.beginPath();
+        ctx.arc(currentX, currentY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const apexX = base.xToPx(results.riseTime);
+        const apexY = base.yToPx(results.maximumHeight);
+        ctx.fillStyle = "#c95f5f";
+        ctx.beginPath();
+        ctx.arc(apexX, apexY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const impactX = base.xToPx(results.totalTime);
+        const impactY = base.yToPx(0);
+        ctx.fillStyle = "#b66f24";
+        ctx.beginPath();
+        ctx.arc(impactX, impactY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        drawLegend(ctx, width, [
+          { label: "Movimiento", color: "#d97724" },
+          { label: "Altura máxima", color: "#c95f5f" },
+          { label: "Impacto", color: "#b66f24" }
+        ]);
+      }
+
+      function drawVelocityChart(current, datos, results) {
+        const ctx = contexts.velocity;
+        const { width, height } = resizeCanvas(elements.velocityChart, ctx);
+        ctx.clearRect(0, 0, width, height);
+
+        const velocityMin = Math.min(results.finalVelocity, 0);
+        const velocityMax = Math.max(datos.velocity, 0);
+        const span = Math.max(1, velocityMax - velocityMin);
+        const padding = span * 0.14;
+
+        const base = drawChartBase(ctx, width, height, {
+          xMin: 0,
+          xMax: results.totalTime,
+          yMin: velocityMin - padding,
+          yMax: velocityMax + padding,
+          xLabel: "Tiempo, t (s)",
+          yLabel: "Velocidad, v (m/s)"
+        });
+
+        ctx.save();
+        ctx.strokeStyle = "#63865f";
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        ctx.moveTo(base.xToPx(0), base.yToPx(datos.velocity));
+        ctx.lineTo(base.xToPx(results.totalTime), base.yToPx(results.finalVelocity));
+        ctx.stroke();
+
+        const zeroY = base.yToPx(0);
+        ctx.strokeStyle = "rgba(196, 63, 75, 0.45)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(base.plot.x, zeroY);
+        ctx.lineTo(base.plot.x + base.plot.width, zeroY);
+        ctx.stroke();
+
+        const currentX = base.xToPx(current.time);
+        const currentY = base.yToPx(current.velocity);
+        ctx.strokeStyle = "rgba(23, 34, 53, 0.38)";
+        ctx.beginPath();
+        ctx.moveTo(currentX, base.plot.y);
+        ctx.lineTo(currentX, base.plot.y + base.plot.height);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#63865f";
+        ctx.beginPath();
+        ctx.arc(currentX, currentY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#c95f5f";
+        ctx.beginPath();
+        ctx.arc(base.xToPx(results.riseTime), base.yToPx(0), 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#b66f24";
+        ctx.beginPath();
+        ctx.arc(base.xToPx(results.totalTime), base.yToPx(results.finalVelocity), 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        drawLegend(ctx, width, [
+          { label: "Velocidad", color: "#63865f" },
+          { label: "v = 0", color: "#c95f5f" },
+          { label: "Impacto", color: "#b66f24" }
+        ]);
+      }
+
+      function dibujarGraficas(current, datos, results) {
+        drawPositionChart(current, datos, results);
+        drawVelocityChart(current, datos, results);
+      }
+
+      function cancelAnimation() {
+        if (state.animationFrame !== null) {
+          cancelAnimationFrame(state.animationFrame);
+          state.animationFrame = null;
+        }
+        state.running = false;
+        state.lastFrame = null;
+      }
+
+      function clearImpactTimer() {
+        if (state.impactTimer !== null) {
+          clearTimeout(state.impactTimer);
+          state.impactTimer = null;
+        }
+      }
+
+      function iniciarSimulacion() {
+        const datos = obtenerDatos();
+        if (!validarDatos(datos, true).valid) return;
+        const results = calcularResultados(datos);
+
+        clearImpactTimer();
+        if (state.time >= results.totalTime - 1e-6 || state.mode === "finished" || state.mode === "impact") {
+          state.time = 0;
+        }
+
+        state.mode = "running";
+        state.running = true;
+        state.lastFrame = null;
+        actualizarInterfaz();
+        state.animationFrame = requestAnimationFrame(animar);
+      }
+
+      function pausarSimulacion() {
+        if (!state.running) return;
+        cancelAnimation();
+        state.mode = "paused";
+        actualizarInterfaz();
+      }
+
+      function continuarSimulacion() {
+        if (state.mode !== "paused") return;
+        state.mode = "running";
+        state.running = true;
+        state.lastFrame = null;
+        actualizarInterfaz();
+        state.animationFrame = requestAnimationFrame(animar);
+      }
+
+      function reiniciarSimulacion(mode = "ready") {
+        cancelAnimation();
+        clearImpactTimer();
+        state.time = 0;
+        state.mode = mode;
+        state.impactStartedAt = 0;
+        actualizarInterfaz();
+      }
+
+      function avanzarPaso() {
+        const datos = obtenerDatos();
+        if (!validarDatos(datos, true).valid) return;
+        cancelAnimation();
+        clearImpactTimer();
+        const results = calcularResultados(datos);
+        const step = Math.max(0.01, results.totalTime / 100);
+        state.time = clamp(state.time + step, 0, results.totalTime);
+
+        if (state.time >= results.totalTime - 1e-6) {
+          triggerImpact(results);
+        } else {
+          state.mode = "paused";
+          actualizarInterfaz();
+        }
+      }
+
+      function triggerImpact(results) {
+        cancelAnimation();
+        clearImpactTimer();
+        state.time = results.totalTime;
+        state.mode = "impact";
+        state.impactStartedAt = performance.now();
+        actualizarInterfaz();
+
+        const redrawImpact = () => {
+          if (state.mode !== "impact") return;
+          actualizarInterfaz();
+          if (performance.now() - state.impactStartedAt < 650) {
+            requestAnimationFrame(redrawImpact);
+          }
+        };
+        requestAnimationFrame(redrawImpact);
+
+        state.impactTimer = setTimeout(() => {
+          state.mode = "finished";
+          state.impactTimer = null;
+          actualizarInterfaz();
+        }, 700);
+      }
+
+      function animar(timestamp) {
+        if (!state.running || state.mode !== "running") return;
+
+        if (state.lastFrame === null) {
+          state.lastFrame = timestamp;
+        }
+
+        const deltaSeconds = Math.min((timestamp - state.lastFrame) / 1000, 0.08);
+        state.lastFrame = timestamp;
+
+        const datos = obtenerDatos();
+        const results = calcularResultados(datos);
+        const effectiveSpeed = datos.speed * (state.slowMotion ? 0.25 : 1);
+        state.time = Math.min(results.totalTime, state.time + deltaSeconds * effectiveSpeed);
+        actualizarInterfaz();
+
+        if (state.time >= results.totalTime - 1e-6) {
+          triggerImpact(results);
+          return;
+        }
+
+        state.animationFrame = requestAnimationFrame(animar);
+      }
+
+      function syncPairFromRange(pair) {
+        const value = finiteNumber(pair.range.value, state.lastValid[pair.key]);
+        pair.number.value = String(value);
+        state.lastValid[pair.key] = value;
+        reiniciarSimulacion();
+      }
+
+      function syncPairFromNumber(pair, finalize = false) {
+        const raw = pair.number.value.trim();
+        const value = Number(raw);
+
+        if (raw === "" || !Number.isFinite(value)) {
+          pair.number.setCustomValidity(`Ingresa un valor numérico válido para ${pair.label}.`);
+          validarDatos(obtenerDatos(), true);
+          return;
+        }
+
+        if (value < pair.limits.min || value > pair.limits.max) {
+          pair.number.setCustomValidity(`El valor debe estar entre ${pair.limits.min} y ${pair.limits.max}.`);
+          validarDatos(obtenerDatos(), true);
+          if (!finalize) return;
+        }
+
+        const corrected = clamp(value, pair.limits.min, pair.limits.max);
+        pair.number.setCustomValidity("");
+        pair.range.value = String(corrected);
+        if (finalize) {
+          pair.number.value = String(corrected);
+        }
+        state.lastValid[pair.key] = corrected;
+        reiniciarSimulacion();
+      }
+
+      function toggleButton(button, key, callback) {
+        state[key] = !state[key];
+        button.setAttribute("aria-pressed", String(state[key]));
+        callback?.();
+        actualizarInterfaz();
+      }
+
+      function usarDatosExperimento() {
+        const values = {
+          height: EXPERIMENT.height,
+          velocity: EXPERIMENT.initialVelocity,
+          gravity: EXPERIMENT.gravity,
+          speed: 1
+        };
+
+        for (const pair of controlPairs) {
+          const value = values[pair.key];
+          pair.range.value = String(value);
+          pair.number.value = String(value);
+          pair.number.setCustomValidity("");
+          state.lastValid[pair.key] = value;
+        }
+
+        reiniciarSimulacion();
+      }
+
+      function restablecerVista() {
+        state.showTrajectory = true;
+        state.showVectors = true;
+        state.showLabels = true;
+        state.slowMotion = false;
+        state.showGraphs = true;
+
+        elements.trajectoryBtn.setAttribute("aria-pressed", "true");
+        elements.vectorsBtn.setAttribute("aria-pressed", "true");
+        elements.labelsBtn.setAttribute("aria-pressed", "true");
+        elements.slowBtn.setAttribute("aria-pressed", "false");
+        elements.graphsBtn.setAttribute("aria-pressed", "true");
+        elements.chartsSection.classList.remove("hidden");
+        actualizarInterfaz();
+      }
+
+      function descargarCaptura() {
+        const datos = obtenerDatos();
+        const results = calcularResultados(datos);
+        const current = calcularEstado(state.time, datos, results);
+        dibujarEscena(current, datos, results);
+
+        try {
+          const link = document.createElement("a");
+          link.download = "simulacion-lanzamiento-vertical.png";
+          link.href = elements.sceneCanvas.toDataURL("image/png");
+          link.click();
+        } catch (error) {
+          elements.validationMessage.textContent = "No fue posible generar la captura PNG en este navegador.";
+          elements.validationMessage.classList.add("show");
+        }
+      }
+
+      function handleTimeScrub() {
+        cancelAnimation();
+        clearImpactTimer();
+        const datos = obtenerDatos();
+        const results = calcularResultados(datos);
+        state.time = clamp(finiteNumber(elements.timeRange.value, 0), 0, results.totalTime);
+        state.mode = state.time <= 1e-6 ? "ready" : state.time >= results.totalTime - 1e-6 ? "finished" : "paused";
+        actualizarInterfaz();
+      }
+
+      function handleKeyboard(event) {
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLButtonElement || event.target instanceof HTMLElement && event.target.tagName === "SUMMARY") {
+          return;
+        }
+
+        if (event.code === "Space") {
+          event.preventDefault();
+          if (state.running) pausarSimulacion();
+          else if (state.mode === "paused") continuarSimulacion();
+          else iniciarSimulacion();
+        } else if (event.code === "ArrowRight") {
+          event.preventDefault();
+          avanzarPaso();
+        } else if (event.code === "Home") {
+          event.preventDefault();
+          reiniciarSimulacion();
+        }
+      }
+
+      function bindEvents() {
+        elements.startBtn.addEventListener("click", iniciarSimulacion);
+        elements.pauseBtn.addEventListener("click", pausarSimulacion);
+        elements.continueBtn.addEventListener("click", continuarSimulacion);
+        elements.stepBtn.addEventListener("click", avanzarPaso);
+        elements.restartBtn.addEventListener("click", () => reiniciarSimulacion());
+        elements.downloadBtn.addEventListener("click", descargarCaptura);
+        elements.experimentBtn.addEventListener("click", usarDatosExperimento);
+        elements.resetViewBtn.addEventListener("click", restablecerVista);
+        elements.timeRange.addEventListener("input", handleTimeScrub);
+
+        elements.trajectoryBtn.addEventListener("click", () => toggleButton(elements.trajectoryBtn, "showTrajectory"));
+        elements.vectorsBtn.addEventListener("click", () => toggleButton(elements.vectorsBtn, "showVectors"));
+        elements.labelsBtn.addEventListener("click", () => toggleButton(elements.labelsBtn, "showLabels"));
+        elements.slowBtn.addEventListener("click", () => toggleButton(elements.slowBtn, "slowMotion"));
+        elements.graphsBtn.addEventListener("click", () => {
+          toggleButton(elements.graphsBtn, "showGraphs", () => {
+            elements.chartsSection.classList.toggle("hidden", !state.showGraphs);
+          });
+        });
+
+        for (const pair of controlPairs) {
+          pair.range.addEventListener("input", () => syncPairFromRange(pair));
+          pair.number.addEventListener("input", () => syncPairFromNumber(pair, false));
+          pair.number.addEventListener("change", () => syncPairFromNumber(pair, true));
+          pair.number.addEventListener("blur", () => syncPairFromNumber(pair, true));
+        }
+
+        elements.sceneCanvas.addEventListener("keydown", (event) => {
+          if (event.code === "Space") {
+            event.preventDefault();
+            if (state.running) pausarSimulacion();
+            else if (state.mode === "paused") continuarSimulacion();
+            else iniciarSimulacion();
+          } else if (event.code === "ArrowRight") {
+            event.preventDefault();
+            avanzarPaso();
+          } else if (event.code === "Home") {
+            event.preventDefault();
+            reiniciarSimulacion();
+          }
+        });
+
+        window.addEventListener("keydown", handleKeyboard);
+        window.addEventListener("resize", () => {
+          actualizarInterfaz();
+        }, { passive: true });
+
+        if ("ResizeObserver" in window) {
+          const observer = new ResizeObserver(() => actualizarInterfaz());
+          observer.observe(elements.sceneCanvas);
+          observer.observe(elements.positionChart);
+          observer.observe(elements.velocityChart);
+        }
+      }
+
+      function initialize() {
+        bindEvents();
+        usarDatosExperimento();
+      }
+
+      initialize();
+    })();
+  </script>
+</body>
+</html>
